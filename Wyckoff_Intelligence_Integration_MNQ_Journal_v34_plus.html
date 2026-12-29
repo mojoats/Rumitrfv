@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyckoff Intelligence Integration — MNQ Journal v34+</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--text:#e8eef7;--muted:#a8b5c7;--line:#2b3b52;--accent:#75c7b7;--blue:#8db8ff;--warn:#f0c674;--red:#ef9999;--green:#8bd5a8}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.62 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:32px 22px 70px}.hero{padding:34px 30px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#172b40,#111b2b 65%);margin-bottom:22px}
+.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(28px,5vw,43px);line-height:1.12;margin:10px 0 14px}h2{font-size:23px;margin:0 0 14px}h3{font-size:17px;margin:18px 0 8px;color:#dce8f8}
+p{margin:8px 0 13px}.lead{font-size:18px;color:#d2deed;max-width:850px}.muted,small{color:var(--muted)}.section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px}.tag{display:inline-block;padding:3px 9px;border-radius:99px;background:#193a3a;color:var(--accent);font-size:12px;font-weight:700;margin:2px 4px 2px 0}
+.callout{border-left:4px solid var(--accent);background:#142b31;padding:14px 17px;border-radius:8px;margin:14px 0}.warning{border-left-color:var(--warn);background:#30291c}.danger{border-left-color:var(--red);background:#321f28}
+table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:14px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#c6d8ee;background:#18263a}tr:last-child td{border-bottom:0}
+ul,ol{padding-left:22px}li{margin:5px 0}.flow{display:grid;grid-template-columns:1fr;gap:8px;max-width:720px;margin:14px auto}.step{padding:13px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:center}.arrow{text-align:center;color:var(--accent);font-size:20px;line-height:1}
+.pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 8px}.toc{display:flex;flex-wrap:wrap;gap:8px}.toc a{color:var(--blue);text-decoration:none;border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:13px}.toc a:hover{background:#1a2b42}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:25px 0 5px}
+@media(max-width:650px){.wrap{padding:16px 12px 45px}.hero,.section{padding:19px 16px}table{display:block;overflow-x:auto;white-space:normal}th,td{min-width:145px}}
+@media print{body{background:#fff;color:#111}.hero,.section,.card,.step{background:#fff;color:#111;border-color:#bbb}.muted,small{color:#444}.toc{display:none}a{color:#111}.callout,.warning,.danger{background:#f4f4f4}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">MNQ Trading Journal · Enhancement Specification</div>
+  <h1>Wyckoff Intelligence Integration</h1>
+  <p class="lead">High-value market intelligence for the existing MNQ journal (v34+). Keep the trader-facing workflow simple while giving AI agents the richest reliable market context available.</p>
+  <p><span class="tag">Context layer — not a new strategy</span><span class="tag">Preserve existing functionality</span><span class="tag">Approval before changes</span></p>
+  <p class="muted">Purpose: consolidate the useful Wyckoff concepts and related recommendations into one implementation-ready reference. This document is a proposal, not authorization to alter the existing journal.</p>
+</header>
+
+<nav class="section">
+  <h2>Contents</h2>
+  <div class="toc">
+    <a href="#principle">Design principle</a><a href="#metrics">Priority metrics</a><a href="#wyckoff">Wyckoff concepts</a>
+    <a href="#profile">Volume profile</a><a href="#orderflow">Order flow</a><a href="#sessions">Session context</a>
+    <a href="#exclude">Exclude / restrict</a><a href="#architecture">Data architecture</a><a href="#brief">Trader brief</a>
+    <a href="#safeguards">Safeguards</a><a href="#validation">Validation</a><a href="#preserve">Preservation contract</a>
+  </div>
+</nav>
+
+<section class="section" id="principle">
+<h2>1. Core design principle</h2>
+<div class="callout"><strong>Simple for the trader. Comprehensive for the AI.</strong><br>The user should not have to enter or interpret dozens of extra indicators, scores or Wyckoff labels. AI agents should calculate useful metrics from available market data, distinguish facts from interpretations, compare scenarios and return a concise, evidence-backed brief.</div>
+<p>Wyckoff is an intelligence layer that helps explain what the market is doing around the trader's existing manually authorised locations. It must not become a competing entry strategy or override the existing MNQ rules.</p>
+<div class="grid">
+  <div class="card"><h3>Trader-facing layer</h3><p>Existing manual inputs, levels, decisions and controls. No unnecessary new data-entry burden.</p></div>
+  <div class="card"><h3>AI intelligence layer</h3><p>Automatic calculations, context, liquidity and auction analysis, competing scenarios, uncertainty and evidence provenance.</p></div>
+  <div class="card"><h3>Output layer</h3><p>Short market brief: bias, best relevant POI, what is happening, what must happen next, invalidation and readiness.</p></div>
+</div>
+</section>
+
+<section class="section" id="metrics">
+<h2>2. Highest-value metrics to integrate</h2>
+<p>These are proposed analytical features, ranked by likely usefulness to the existing methodology. They should be derived automatically wherever the required data exists.</p>
+<table>
+<thead><tr><th>Priority</th><th>Metric</th><th>What AI evaluates</th><th>Journal value</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>Effort versus result</strong></td><td>Volume/participation compared with candle range, directional progress, follow-through and retracement.</td><td>Detect strong effort with little progress, weak participation behind movement, and possible exhaustion or absorption.</td></tr>
+<tr><td>2</td><td><strong>Acceptance versus rejection</strong></td><td>Closes beyond a level, time and volume outside it, retest behaviour, return inside value and developing VPOC.</td><td>Distinguish a genuine auction beyond a level from a wick or temporary excursion.</td></tr>
+<tr><td>3</td><td><strong>Absorption evidence</strong></td><td>High participation with limited price progress; CVD behaviour; footprint evidence if available.</td><td>Identify possible defence or absorption near a manually marked POI without claiming certainty.</td></tr>
+<tr><td>4</td><td><strong>Initiative and follow-through</strong></td><td>Whether directional participation produces meaningful progress and holds on subsequent tests.</td><td>Assess whether one side is taking control after a stall, sweep or test.</td></tr>
+<tr><td>5</td><td><strong>Impulse efficiency / shortening of thrust</strong></td><td>Distance, duration, volume, pullback depth and follow-through across successive impulses.</td><td>Identify weakening directional effectiveness. The playbook's shortening-of-thrust idea compares successive thrusts; require adequate observations (typically three) and never treat it alone as a reversal signal.</td></tr>
+<tr><td>6</td><td><strong>HTF/LTF relationship</strong></td><td>4H context and POI against lower-timeframe retracement, structure and trigger development.</td><td>Explain whether M1 behaviour is a retracement within higher-timeframe context or a meaningful conflict.</td></tr>
+<tr><td>7</td><td><strong>Liquidity interaction</strong></td><td>Sweep, recovery, acceptance, continuation or failure around known highs, lows, session levels and manual POIs.</td><td>Contextualise liquidity events without automatically trading failed breakouts.</td></tr>
+<tr><td>8</td><td><strong>Value migration</strong></td><td>Developing VPOC/value-area movement relative to price and prior value.</td><td>Identify whether accepted value follows price or remains behind.</td></tr>
+<tr><td>9</td><td><strong>Auction completion</strong></td><td>Whether an extreme appears completed or unfinished, using suitable profile/auction data.</td><td>Flag possible unfinished auctions and potential revisit risk; do not predict certainty.</td></tr>
+<tr><td>10</td><td><strong>Structural failure</strong></td><td>Whether price fails to reach an expected opposing range extreme or fails to follow through.</td><td>Detect a possible change in directional pressure before an obvious breakout.</td></tr>
+<tr><td>11</td><td><strong>Relative participation</strong></td><td>Current volume against comparable time-of-day/session baselines.</td><td>Avoid misleading comparisons between different session periods.</td></tr>
+<tr><td>12</td><td><strong>Significant-bar control</strong></td><td>Which side last produced a meaningful directional bar and whether its control area holds on retest.</td><td>Track initiative, control and subsequent failure/continuation.</td></tr>
+</tbody></table>
+<h3>Effort-versus-result classifications</h3>
+<table><thead><tr><th>Participation / effort</th><th>Price result</th><th>Possible interpretation</th></tr></thead><tbody>
+<tr><td>High</td><td>High progress</td><td>Directional participation / effective initiative.</td></tr>
+<tr><td>High</td><td>Little progress</td><td>Possible absorption, opposing liquidity or exhaustion; investigate location and subsequent response.</td></tr>
+<tr><td>Low</td><td>High progress</td><td>Potentially thin opposition / low-resistance movement; check whether movement is accepted.</td></tr>
+<tr><td>Low</td><td>Little progress</td><td>Low activity or balance; often inconclusive without further context.</td></tr>
+</tbody></table>
+<div class="callout warning"><strong>Interpretation rule:</strong> High volume with little progress is an absorption candidate, not proof of institutional absorption. Rising or falling price with declining volume is non-confirmation to investigate, not automatic manipulation or reversal.</div>
+</section>
+
+<section class="section" id="wyckoff">
+<h2>3. Additional Wyckoff concepts for AI context</h2>
+<p>These should be optional classifications in the AI's internal analysis. They should not create new manual tasks or independent entry permissions.</p>
+<table><thead><tr><th>Concept</th><th>AI application</th><th>Constraint</th></tr></thead><tbody>
+<tr><td>Accumulation / distribution</td><td>Potential range-development classification.</td><td>Label as a hypothesis; avoid definitive real-time claims.</td></tr>
+<tr><td>Re-accumulation / redistribution</td><td>Potential continuation context within an existing trend.</td><td>Require supporting structure and subsequent evidence.</td></tr>
+<tr><td>Spring / UTAD</td><td>Liquidity sweep and recovery / failed upside extension classification.</td><td>Record behaviour; do not create an automatic trade.</td></tr>
+<tr><td>SOS / SOW</td><td>Significant strength / weakness movement.</td><td>Require meaningful price progress and context.</td></tr>
+<tr><td>LPS / LPSY</td><td>Potential last-point support / supply retest.</td><td>Descriptive context only; existing entry rules still apply.</td></tr>
+<tr><td>Phase A–E</td><td>Broad structural-development label.</td><td>Allow unknown / uncertain; avoid rigid schematic scoring.</td></tr>
+<tr><td>Creek / Ice</td><td>Potential range resistance / support references.</td><td>Do not replace user-marked levels.</td></tr>
+<tr><td>Last shake</td><td>Identify most recent meaningful structural liquidity event.</td><td>Must be timestamped and evidence-based.</td></tr>
+<tr><td>No demand / no supply</td><td>Low-participation test in context.</td><td>Compare with relevant session baseline and location.</td></tr>
+<tr><td>Cause and effect</td><td>Describe range duration and possible directional development.</td><td>No deterministic price projection.</td></tr>
+</tbody></table>
+<div class="callout warning">Wyckoff phases and schematics can be subjective and are often clearer retrospectively. The AI must use “potential”, “candidate” or “inconclusive” where appropriate, and must not force every range into a schematic.</div>
+</section>
+
+<section class="section" id="profile">
+<h2>4. Volume Profile and auction intelligence</h2>
+<p>Use only where the supplied CME data and profile calculations support the metric. Distinguish user-drawn POCs from automatically calculated profile references.</p>
+<table><thead><tr><th>Metric</th><th>AI interpretation</th></tr></thead><tbody>
+<tr><td>VPOC</td><td>Highest-volume price in the defined profile period; an area of greatest recorded volume, not a guaranteed support/resistance level.</td></tr>
+<tr><td>Developing VPOC</td><td>Where the current session's highest-volume price is moving.</td></tr>
+<tr><td>VAH / VAL</td><td>Upper and lower value-area boundaries; evaluate acceptance, rejection and retests.</td></tr>
+<tr><td>HVN</td><td>Higher-volume acceptance/balance area and possible price attraction.</td></tr>
+<tr><td>LVN</td><td>Lower-volume area that may be traversed quickly or rejected; behaviour must confirm.</td></tr>
+<tr><td>Naked / untested VPOC</td><td>Historical reference not revisited under the journal's defined rules.</td></tr>
+<tr><td>VWAP / WAP</td><td>Session positioning and average traded-price reference, depending on calculation.</td></tr>
+<tr><td>Value-area migration</td><td>Whether accepted value develops higher, lower or remains balanced.</td></tr>
+<tr><td>Completed / unfinished auction</td><td>Potentially completed or unfinished price extreme, if the data supports that inference.</td></tr>
+<tr><td>Profile confluence</td><td>Clustering of independent references near a manually marked POI; avoid counting correlated measures as independent confirmations.</td></tr>
+</tbody></table>
+<h3>Useful profile interpretations</h3>
+<ul>
+<li>Value migrating with price can support directional development.</li>
+<li>Price moving while value does not follow may indicate weak or unconfirmed acceptance.</li>
+<li>Rejection from a developing value boundary can support an opposing scenario if price action confirms.</li>
+<li>Classify the environment as balance/range, reversion, continuation or failed reversion where evidence supports it.</li>
+</ul>
+<p class="muted">A VPOC, HVN or LVN is a reference, not a standalone signal. Profile period, session definition, data source and calculation method must be recorded.</p>
+</section>
+
+<section class="section" id="orderflow">
+<h2>5. Market control and order-flow intelligence</h2>
+<p>The useful Wyckoff sequence is absorption candidate → initiative → control → test → continuation or failure.</p>
+<div class="flow">
+<div class="step"><strong>1. Absorption candidate</strong><br><span class="muted">High participation, limited price progress at a relevant location.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>2. Initiative</strong><br><span class="muted">Directional participation produces meaningful movement.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>3. Control established</strong><br><span class="muted">A meaningful directional candle closes and holds its area.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>4. Control test</strong><br><span class="muted">Price revisits the area; assess opposing participation and response.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>5. Continuation or failure</strong><br><span class="muted">Determine whether control persists or the scenario is contradicted.</span></div>
+</div>
+<div class="callout warning"><strong>Data distinction is mandatory:</strong> broker tick-volume CVD is not bid/ask footprint data. OHLCV-based absorption candidates, CVD divergence and true bid/ask footprint absorption are different evidence types. Do not claim to detect iceberg orders, spoofing, hidden institutional activity or DOM behaviour without suitable reliable data.</div>
+<p>This layer can help explain the user's M1 BOS and displacement sequence, but it cannot replace the existing trigger requirements.</p>
+</section>
+
+<section class="section" id="sessions">
+<h2>6. Session and market-context intelligence</h2>
+<ul>
+<li>Compare volume with the same time-of-day/session baseline, not an indiscriminate daily average.</li>
+<li>Distinguish RTH and ETH participation and use consistent session definitions.</li>
+<li>Compare impulse speed, distance, duration and retracement depth.</li>
+<li>Assess equilibrium versus imbalance.</li>
+<li>Identify proximity to meaningful liquidity and manually authorised POIs.</li>
+<li>Compare completed and developing profiles without mixing incomplete and completed data.</li>
+<li>Maintain primary and alternative bullish/bearish scenarios.</li>
+<li>Recognise a possible two-stage move: positioning/test first, directional move later.</li>
+</ul>
+<h3>Existing user-defined timing and context to preserve</h3>
+<table><thead><tr><th>Reference</th><th>Use</th></tr></thead><tbody>
+<tr><td>London / Asia</td><td>Context for how price behaves near POCs and session levels.</td></tr>
+<tr><td>02:00–04:00 ET</td><td>Existing primary assessment/trading window.</td></tr>
+<tr><td>09:30–10:00 ET</td><td>New York opening range; record high, low, range size and subsequent break/retest.</td></tr>
+<tr><td>10:00 ET Setup C</td><td>Assess using the completed 09:30–10:00 opening range and completed 06:00–10:00 ET H4 candle close/structure.</td></tr>
+<tr><td>08:00–09:00 ET</td><td>Additional reference if price is still trading within that range.</td></tr>
+<tr><td>10:00–11:00 ET</td><td>Existing primary assessment/trading window.</td></tr>
+</tbody></table>
+<p>Do not create new trading windows or change existing session definitions as part of this integration.</p>
+</section>
+
+<section class="section" id="exclude">
+<h2>7. What to exclude or restrict</h2>
+<table><thead><tr><th>Playbook feature</th><th>Decision</th><th>Reason</th></tr></thead><tbody>
+<tr><td>Full Wyckoff entry catalogue</td><td>Exclude as independent entries</td><td>Would compete with the existing strategy.</td></tr>
+<tr><td>Point &amp; Figure projections</td><td>Exclude</td><td>Not needed for the current execution framework.</td></tr>
+<tr><td>Automatic Spring / UTAD trading</td><td>Exclude</td><td>These are contextual classifications, not entry permissions.</td></tr>
+<tr><td>Rigid Phase A–E scoring</td><td>Classification only</td><td>Subjective and vulnerable to hindsight.</td></tr>
+<tr><td>Fixed directional weighting formula</td><td>Exclude</td><td>Could distort the existing grading and double-count evidence.</td></tr>
+<tr><td>DOM spoofing detection</td><td>Exclude without reliable DOM</td><td>Insufficient evidence from ordinary chart data.</td></tr>
+<tr><td>Footprint imbalance calculations</td><td>Conditional</td><td>Require actual bid/ask execution data.</td></tr>
+<tr><td>Automatic trendline trading</td><td>Exclude</td><td>Not part of the user's established rules.</td></tr>
+<tr><td>Automatic POI creation</td><td>Prohibited unless separately approved</td><td>User controls marked POIs.</td></tr>
+<tr><td>Automatic POI invalidation/reactivation</td><td>Prohibited</td><td>User's manual invalidation is authoritative.</td></tr>
+<tr><td>Mechanical Wyckoff targets</td><td>Exclude</td><td>Existing target and risk rules remain authoritative.</td></tr>
+</tbody></table>
+<div class="callout warning"><strong>Do not import the playbook's fixed weights as validated facts.</strong> Its example weighting (shakeout 40%, Phase D 25%, global volume 15%, profile 10%, order flow 10%) and suggested thresholds such as relative volume 1.5 / 0.7 / 2.5 and ATR multiples 1.3 / 0.7 are author-proposed starting points, not universal MNQ truths. Any threshold must be tested on appropriate historical data before adoption.</div>
+</section>
+
+<section class="section" id="architecture">
+<h2>8. Proposed data architecture: simple input, rich AI context</h2>
+<p>Do not add dozens of manual fields. The AI should derive metrics from existing market feeds and journal records. Only request manual information when it cannot be reliably inferred and is essential to the workflow.</p>
+<div class="flow">
+<div class="step"><strong>Existing user input — unchanged</strong><br><span class="muted">Manual POCs, 4H FVGs, order blocks, invalidation, session references, setup selection and existing decisions.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>Market data and existing journal records</strong><br><span class="muted">CME trades/bars, OHLCV, tick-volume CVD, available profile data, session data and timestamps.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>Calculated intelligence features</strong><br><span class="muted">Effort/result, acceptance, rejection, absorption candidates, initiative, value migration, liquidity interaction, impulse efficiency and HTF/LTF alignment.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>Existing AI agents — enriched, responsibilities preserved</strong><br><span class="muted">Receive relevant metrics, raw supporting observations, source quality, timestamp and uncertainty.</span></div><div class="arrow">↓</div>
+<div class="step"><strong>Concise trader-facing brief</strong><br><span class="muted">Bias, POI, evidence, conditions, alternative scenario, invalidation and readiness.</span></div>
+</div>
+<h3>Suggested internal metric record</h3>
+<p>Each calculated metric should carry enough context to be auditable:</p>
+<ul>
+<li><strong>Metric name and value:</strong> calculated result or classification.</li>
+<li><strong>Timestamp / timeframe:</strong> when it was observed and which completed bars were used.</li>
+<li><strong>Reference location:</strong> relevant POI, session level or profile reference.</li>
+<li><strong>Source:</strong> CME trade data, OHLCV, tick-volume CVD, profile calculation, footprint or other source.</li>
+<li><strong>Evidence:</strong> raw observations and calculation inputs needed to explain the result.</li>
+<li><strong>Quality:</strong> complete, partial, delayed, unavailable or unreliable.</li>
+<li><strong>Interpretation:</strong> fact, candidate, hypothesis or inconclusive.</li>
+<li><strong>Scenario relationship:</strong> supports, conflicts with or does not affect the primary/alternative scenario.</li>
+</ul>
+<p class="muted">This is a conceptual data contract, not a proposed database migration. Existing tables, field names, identifiers and records must be inspected before deciding how to store it.</p>
+</section>
+
+<section class="section" id="brief">
+<h2>9. Trader-facing brief: keep it concise</h2>
+<p>The AI may perform extensive internal analysis, but the user should receive only the information needed to make a clear decision.</p>
+<div class="card">
+  <div class="eyebrow">Illustrative brief — not live market data</div>
+  <h2>Market assessment: bullish potential</h2>
+  <p><span class="tag">WAIT</span><span class="pill">Context supports long · trigger not confirmed</span></p>
+  <table><tbody>
+  <tr><td><strong>Market condition</strong></td><td>Potential bullish reaction; not yet confirmed.</td></tr>
+  <tr><td><strong>Important location</strong></td><td>User-marked daily POC.</td></tr>
+  <tr><td><strong>Market behaviour</strong></td><td>Sell-side sweep and recovery; high effort with limited downside progress — possible absorption.</td></tr>
+  <tr><td><strong>Participation</strong></td><td>CVD selling pressure appears to weaken; contextual evidence only.</td></tr>
+  <tr><td><strong>Primary scenario</strong></td><td>Hold/reclaim the POI and develop bullish structure.</td></tr>
+  <tr><td><strong>Alternative scenario</strong></td><td>Acceptance below the POI would weaken or invalidate the bullish thesis according to the defined scenario rules.</td></tr>
+  <tr><td><strong>Required trigger</strong></td><td>Confirmed M1 BOS candle close, displacement and volume confirmation at the authorised POI.</td></tr>
+  <tr><td><strong>Decision</strong></td><td>Wait. No entry until all existing conditions are met.</td></tr>
+  </tbody></table>
+  <p class="muted">The example illustrates how the AI should explain its reasoning without turning a contextual Wyckoff observation into an entry signal.</p>
+</div>
+<h3>Brief output fields</h3>
+<ol>
+<li>Market bias / condition.</li>
+<li>Session context and what has happened.</li>
+<li>Relevant user-authorised POI(s).</li>
+<li>Market behaviour: acceptance, rejection, absorption candidate, initiative or unresolved.</li>
+<li>Volume and participation: whether movement is supported.</li>
+<li>Primary scenario and the evidence needed next.</li>
+<li>Alternative scenario and invalidation conditions.</li>
+<li>Trade readiness: GREEN / RED / NO TRADE, using the existing definitions.</li>
+<li>Short reason and data-quality caveat, if relevant.</li>
+</ol>
+</section>
+
+<section class="section" id="safeguards">
+<h2>10. Mandatory AI safeguards</h2>
+<ol>
+<li><strong>No look-ahead bias:</strong> use only information available at the assessment timestamp. Do not use future candles or later-known outcomes in live assessments.</li>
+<li><strong>No double-counting:</strong> correlated evidence (for example, volume divergence, CVD divergence and an absorption interpretation) must not be treated as three independent confirmations.</li>
+<li><strong>Data provenance:</strong> state whether evidence comes from CME trades, OHLCV, tick-volume CVD, volume profile, footprint or another source.</li>
+<li><strong>Session normalisation:</strong> compare like-for-like time periods and consistent RTH/ETH definitions.</li>
+<li><strong>Confidence calibration:</strong> separate observed facts, interpretations and hypotheses. Confidence must reflect data quality and historical validation, not persuasive wording.</li>
+<li><strong>Conflicting evidence:</strong> explicitly report when Wyckoff context conflicts with the existing strategy or another agent.</li>
+<li><strong>No forced classification:</strong> allow unknown, inconclusive, insufficient data and conflicting signals.</li>
+<li><strong>No hidden override:</strong> contextual intelligence cannot change setup eligibility, risk rules, manual POIs or execution permissions.</li>
+<li><strong>Timestamp integrity:</strong> preserve timezone, source timestamp, candle completion status and data delay.</li>
+<li><strong>Auditability:</strong> retain the evidence and calculation version behind an AI conclusion where the existing architecture permits.</li>
+</ol>
+</section>
+
+<section class="section" id="validation">
+<h2>11. Performance validation and feedback</h2>
+<p>New metrics should earn their place. Track whether they improve decision quality rather than accumulating indicators indefinitely.</p>
+<table><thead><tr><th>Evaluation question</th><th>What to measure</th></tr></thead><tbody>
+<tr><td>Does the metric improve setup selection?</td><td>Valid setups identified, missed valid setups and rejected invalid setups.</td></tr>
+<tr><td>Does it reduce false positives?</td><td>Signals that looked favourable but failed existing confirmation or scenario conditions.</td></tr>
+<tr><td>Does it improve timing?</td><td>Entry quality, adverse excursion, favourable excursion and timing relative to the existing trigger.</td></tr>
+<tr><td>Does it add independent information?</td><td>Incremental value after accounting for existing indicators and correlated features.</td></tr>
+<tr><td>Does it help the brief?</td><td>Whether the metric changes the explanation or decision usefully and consistently.</td></tr>
+<tr><td>Is it reliable?</td><td>Coverage, missing-data rate, calculation stability and performance across sessions/regimes.</td></tr>
+</tbody></table>
+<p>Use historical replay or out-of-sample evaluation where possible. Compare the existing journal baseline against the enhanced analysis. Do not assume a metric is useful because it sounds theoretically persuasive.</p>
+</section>
+
+<section class="section" id="preserve">
+<h2>12. Preservation contract — existing journal v34+</h2>
+<div class="callout danger"><strong>No feature removal, replacement, migration or silent behaviour change.</strong> This specification does not authorize modifications. First inspect and inventory the actual current HTML, scripts, calculations, data model, agents, workflows and persistence mechanisms. Then present a change map for approval.</div>
+<h3>Rules and user authority to preserve</h3>
+<ul>
+<li>Keep every existing feature, screen, tab, calculation, workflow, agent, prompt, data field and stored record unless the user explicitly approves a change.</li>
+<li>Preserve the user's manual authority over POCs, FVGs, order blocks and POI invalidation. Once the user manually invalidates a mitigated POC or FVG, AI must not reactivate or independently invalidate it.</li>
+<li>Keep the existing MNQ futures focus, CME market-data assumptions and current execution environment. Do not silently reintroduce NAS100 CFD, Pepperstone or cTrader assumptions.</li>
+<li>Preserve the user's existing setup definitions, trading windows, session context, risk controls, trade management and agent responsibilities.</li>
+<li>Preserve the M1 BOS candle-close requirement, displacement and volume confirmation at the manually authorised POI.</li>
+<li>CVD and SMT remain optional contextual evidence, not mandatory entry conditions.</li>
+<li>Failed-breakout setups remain excluded as trade entries.</li>
+<li>Do not alter existing A/A+/A++ grading or risk scoring by importing Wyckoff weights.</li>
+<li>Do not create a separate Wyckoff agent unless inspection shows a genuine architectural need and the user approves it.</li>
+<li>Maintain backward compatibility with existing journal data wherever technically possible. Any necessary migration must be documented, reversible and approved.</li>
+</ul>
+<h3>Required audit sequence before implementation</h3>
+<ol>
+<li>Inventory all existing UI sections, features and controls.</li>
+<li>Map all agents, their prompts, inputs, outputs and responsibilities.</li>
+<li>Document existing calculations, setup rules, scoring and risk logic.</li>
+<li>Map data structures, persistence, imports/exports and external integrations.</li>
+<li>Identify which proposed metrics already exist and should be reused.</li>
+<li>Map each genuinely new metric to the agent(s) that need it and the source data required.</li>
+<li>Present additions, modifications and risks separately for approval.</li>
+<li>Only after approval, implement additive changes and test regression/backward compatibility.</li>
+</ol>
+</section>
+
+<section class="section">
+<h2>13. Final integration decision</h2>
+<p><strong>Integrate the high-value Wyckoff concepts as calculated intelligence features feeding the existing journal and agents.</strong> Do not create a competing strategy, add unnecessary manual inputs or expose every internal metric on the trader-facing screen.</p>
+<div class="grid">
+<div class="card"><h3>High priority</h3><p>Effort/result, acceptance/rejection, absorption evidence, initiative, HTF/LTF alignment, liquidity interaction, value migration, scenario validation and relative participation.</p></div>
+<div class="card"><h3>Conditional</h3><p>Footprint/DOM features only with appropriate data; auction completion and profile metrics only when their inputs and definitions are available.</p></div>
+<div class="card"><h3>Context only</h3><p>Wyckoff phases, Spring/UTAD, SOS/SOW, LPS/LPSY, cause-and-effect and range schematics. Never independent entry permissions.</p></div>
+</div>
+<div class="callout"><strong>End goal:</strong> The journal does not need to show the trader more information. It should help the AI understand more information so the trader can make fewer, clearer and better-evidenced decisions.</div>
+</section>
+
+<footer>
+Wyckoff Intelligence Integration Specification · MNQ Journal v34+ · Proposal only · Existing features and rules remain protected pending source audit and explicit approval.
+</footer>
+</div>
+</body>
+</html>
