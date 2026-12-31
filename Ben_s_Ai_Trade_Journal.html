@@ -1758,4 +1758,41 @@ const b=document.createElement('button');b.type='button';b.textContent='Show leg
 })();
 
 </script>
+<script>
+/* Auto-apply bridge poller (added): drains Qwen updates queued by Sidebar.ps1 /
+   bridge\journal_bridge.py at http://127.0.0.1:8773 into this journal through the
+   journal's own appendAIUpdate(), so dedup, manual-level preservation, revision
+   checks and SQLite saving all stay exactly as in manual Paste AI update.
+   appendAIUpdate() asks confirm() first; here that single prompt is answered
+   programmatically only for bridge items the user already triggered via
+   Analyze chart in the Sidebar. If the bridge is off, this poller stays silent
+   and manual Paste AI update / Import AI update are unaffected. */
+(() => {
+  const BRIDGE = 'http://127.0.0.1:8773';
+  let busy = false;
+  async function drain() {
+    if (busy || typeof appendAIUpdate !== 'function') return;
+    busy = true;
+    try {
+      const r = await fetch(BRIDGE + '/pending');
+      if (!r.ok) return;
+      const { updates } = await r.json();
+      for (const update of updates || []) {
+        const sid = update?.market_snapshots?.[0]?.snapshot_id;
+        if (!sid) continue;
+        const realConfirm = window.confirm;
+        window.confirm = () => true;
+        try { await appendAIUpdate(update); }
+        finally { window.confirm = realConfirm; }
+        await fetch(BRIDGE + '/applied', {method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({snapshot_id: sid})}).catch(() => {});
+      }
+    } catch (e) { /* bridge not running yet; stay silent, manual import still works */ }
+    finally { busy = false; }
+  }
+  setInterval(drain, 5000);
+  setTimeout(drain, 1500);
+})();
+</script>
 </body></html>
