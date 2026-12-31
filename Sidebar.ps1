@@ -160,6 +160,15 @@ $timer.Add_Tick({
             $Result.Text=[string]::Join([Environment]::NewLine,[string[]]$answer)
             $null=$Result.Text | ConvertFrom-Json
             $Status.Text='Analysis ready. Copy or save JSON for journal import.'
+            try {
+                # Auto-apply bridge (bridge\journal_bridge.py): queue for the open
+                # journal at 127.0.0.1:8771, which applies it itself. Best-effort:
+                # if the bridge is not running, Copy/Save JSON below still works.
+                $null=Invoke-RestMethod -Uri 'http://127.0.0.1:8773/queue' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($Result.Text)) -TimeoutSec 5
+                $Status.Text='Analysis ready. Queued for journal auto-apply (127.0.0.1:8771).'
+            } catch {
+                $Status.Text='Analysis ready. Bridge not running; use Copy JSON or Save JSON.'
+            }
         } catch { $Status.Text='Analysis failed: '+$_.Exception.Message }
         finally { $script:worker.Dispose(); $script:pending=$null; $Analyze.IsEnabled=$true }
     }
