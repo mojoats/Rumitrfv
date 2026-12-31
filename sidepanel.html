@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MNQ Journal AI Console</title>
+<style>
+  :root{color-scheme:dark;--bg:#1e1b10;--card:#272317;--ink:#f1e2c7;--mut:#b6a78f;--line:#463d2c;--accent:#e7bd85;--soft:#342c1b;--ok:#93c2a7;--bad:#f0a3a3}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;padding:14px}
+  h1{font-size:17px;margin:0 0 2px}
+  h2{font-size:13px;margin:16px 0 6px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+  p{margin:0 0 8px}
+  .muted{color:var(--mut);font-size:12.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;margin:10px 0}
+  label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
+  input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#211c12;border:1px solid var(--line);border-radius:7px;padding:8px}
+  textarea{resize:vertical}
+  button{font:inherit;background:#3a3222;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+  button.primary{background:var(--accent);color:#241b0e;border-color:var(--accent);font-weight:700;width:100%}
+  button:disabled{opacity:.5;cursor:default}
+  button.ghost{background:transparent}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>button{flex:1}
+  .status{border-left:4px solid var(--accent);background:var(--soft);padding:9px 11px;border-radius:5px;font-size:13px}
+  .status.ok{border-color:var(--ok)}
+  .status.bad{border-color:var(--bad);background:#3a241f}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#211c12;border:1px solid var(--line);border-radius:8px;padding:9px;font-size:11.5px;max-height:300px;overflow:auto}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+  .kv b{color:var(--mut);font-weight:600}
+  details{margin:8px 0}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+  <h1>MNQ Journal AI Console</h1>
+  <p class="muted">OpenMarket chart → Colab Qwen → JSON applied straight into the journal. No clipboard / Drive round-trip. Read-only: this panel never places orders or moves your levels.</p>
+
+  <div class="card">
+    <div class="kv">
+      <b>Journal</b><span id="journalState">looking for the journal tab…</span>
+      <b>Chart</b><span id="chartState">—</span>
+      <b>Job</b><span id="jobState">idle</span>
+    </div>
+  </div>
+
+  <h2>1 · Chart</h2>
+  <div class="row">
+    <button id="captureChart" class="primary" style="width:auto">Capture open chart tab</button>
+    <button id="pickImage" class="ghost">Use image file…</button>
+    <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
+  </div>
+  <p class="muted" id="imageInfo">No screenshot yet. “Capture” screenshots the active OpenMarket tab (chart area). You can also pick an existing PNG/JPG.</p>
+  <div id="previewWrap" hidden>
+    <img id="preview" alt="Chart screenshot preview" style="width:100%;border:1px solid var(--line);border-radius:8px">
+  </div>
+
+  <h2>2 · Journal packet</h2>
+  <div class="row">
+    <button id="loadPacket">Load packet from journal tab</button>
+    <button id="copyPacket" class="ghost">Copy packet JSON</button>
+  </div>
+  <p class="muted" id="packetInfo">Not loaded. The packet carries the brief, recent days, trades and open shadow trades.</p>
+
+  <h2>3 · Instruction</h2>
+  <textarea id="instruction" rows="3"></textarea>
+
+  <h2>4 · Analyze</h2>
+  <button id="analyze" class="primary">Analyze chart &amp; apply to journal</button>
+  <p class="muted">Sends the screenshot + packet + brief to your Colab Qwen tunnel, waits for the JSON update, then applies it in the journal tab through its own <code>appendAIUpdate()</code> (duplicate snapshot IDs are skipped; your trades/manual levels are preserved). Closing this panel mid-job is safe — the worker keeps polling.</p>
+
+  <div class="status" id="status">Ready.</div>
+
+  <details id="resultDetails" hidden>
+    <summary>JSON response</summary>
+    <pre id="resultJson"></pre>
+    <div class="row">
+      <button id="copyResult">Copy JSON</button>
+      <button id="reapply">Apply again</button>
+      <button id="clearResult" class="ghost">Clear</button>
+    </div>
+  </details>
+
+  <details>
+    <summary>Connection settings (Colab tunnel)</summary>
+    <label for="tunnelUrl">Colab tunnel URL (printed by the notebook, e.g. https://…trycloudflare.com)</label>
+    <input id="tunnelUrl" placeholder="https://your-tunnel.trycloudflare.com">
+    <label for="sessionKey">Session key</label>
+    <input id="sessionKey" type="password" autocomplete="off" placeholder="Paste the key printed by the notebook">
+    <div class="row" style="margin-top:10px">
+      <button id="saveSettings">Save settings</button>
+      <button id="testConn" class="ghost">Test connection</button>
+    </div>
+    <p class="muted">URL + key are stored only in this browser profile (<code>chrome.storage.local</code>) and sent only to the tunnel origin you enter. Rerunning the notebook server cell creates a new URL + key — update them here.</p>
+  </details>
+
+  <details>
+    <summary>Manual fallbacks</summary>
+    <p class="muted">If the tunnel is down, the old routes still work: <b>Copy JSON</b> above → journal <b>Paste AI update</b>; or journal <b>Copy AI packet</b> → external AI chat → paste back. Nothing queued is applied twice (dedup by <code>snapshot_id</code> on both sides).</p>
+  </details>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>

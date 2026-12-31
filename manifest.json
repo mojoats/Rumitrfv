@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "MNQ Journal AI Console (Colab Qwen)",
+  "short_name": "Journal AI",
+  "version": "1.0.0",
+  "description": "Analyse the open OpenMarket chart with the Colab Qwen vision model and apply the JSON update straight into the MNQ Journal — no clipboard, Drive copy or paste round-trip.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:*/*",
+    "http://localhost:*/*",
+    "https://openmarket.xyz/*",
+    "https://*.trycloudflare.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "MNQ Journal AI Console (toggle panel)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+J",
+        "mac": "Alt+J"
+      },
+      "description": "Toggle the MNQ Journal AI Console side panel"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1:*/*",
+        "http://localhost:*/*"
+      ],
+      "js": ["content-journal.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
