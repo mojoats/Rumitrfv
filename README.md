@@ -41,7 +41,7 @@ Notes:
 
 - If the journal tab is closed, updates stay queued and apply when you next open it — nothing is lost, and nothing is applied twice (both bridge and journal dedupe by `snapshot_id`).
 - Only one journal tab should be open: the journal saves by revision, so applying from a second stale tab will be rejected by the server as designed (reload that tab first).
-- Bridge endpoints (all on `127.0.0.1:8773`): `GET /health`, `GET /status`, `GET /pending`, `POST /queue`, `POST /applied`. Your local AI/server can also `POST /queue` a journal-update JSON object to use the same auto-apply path.
+- Bridge endpoints (all on `127.0.0.1:8773`): `GET /health`, `GET /status`, `GET /pending`, `POST /queue`, `POST /applied`.
 - The sidebar's manual **Copy JSON / Save JSON** and the journal's **Paste AI update / Import AI update** are unchanged fallbacks.
 
 ## Troubleshooting
